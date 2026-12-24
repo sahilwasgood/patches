@@ -59,7 +59,26 @@ opts in by adding a clip and dropping its PNG.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/sahilwasgood/patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.6.0](https://github.com/sahilwasgood/patches/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;16 patches total
+<details open>
+<summary>📦 Aadhaar&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.5.8 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Allow screenshots](#allow-screenshots) | Removes the FLAG_SECURE restriction Compose dialogs apply (androidx.compose.ui.window secure flag), so screenshots and screen recordings of the app's dialogs are no longer blocked or captured black. |  |
+| [Disable PairIP signature and license checks](#disable-pairip-signature-and-license-checks) | Stops the PairIP startup layer from rejecting a re-signed build: signature verification becomes a no-op and the Play license check never starts. VMRunner context setup is kept, which the encrypted code paths need. |  |
+| [Disable Splash security gates](#disable-splash-security-gates) | Forces the five SplashActivity checks (root-tool blacklist, Xposed/frida presence, debugger/TracerPid, maps/tmp/stack scan, HTTP proxy) to return false, so startup proceeds with debugging/root signals present. |  |
+| [Disable Xposed-module marker scan](#disable-xposed-module-marker-scan) | Forces general.e (the scan of every installed app for Xposed-module markers) to return false, so merely having an Xposed-module app installed - even disabled - no longer trips the security violation dialog. |  |
+| [Disable merged security engine](#disable-merged-security-engine) | Forces the merged engine (fb.a) to report no violation, retiring all 34 shuffled checks (native bitmask, Java re-implementations and the Xposed-module marker scan) in one edit. |  |
+
+</details>
+
 <details open>
 <summary>📦 TradingView&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
