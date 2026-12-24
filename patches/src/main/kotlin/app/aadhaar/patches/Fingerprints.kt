@@ -210,6 +210,189 @@ object XposedMarkerScanFingerprint : Fingerprint(
 )
 
 /**
+ * `LicenseClient.performLocalInstallerCheck()` - the local gate behind the
+ * "Get this app from Play" paywall: compares the install source against
+ * `com.android.vending` and fails for any sideloaded/re-signed build. Forcing
+ * true retires the paywall path.
+ */
+object LocalInstallerCheckFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "performLocalInstallerCheck",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(smali = "Landroid/content/pm/PackageManager;->getInstallSourceInfo(Ljava/lang/String;)Landroid/content/pm/InstallSourceInfo;"),
+        string("com.android.vending")
+    )
+)
+
+/**
+ * `LicenseClient.isLocalCheckPassed()` - state probe consulted by the
+ * encrypted VM paths; forcing true keeps them on the licensed branch.
+ */
+object LocalCheckPassedFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "isLocalCheckPassed",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+            name = "licenseCheckState"
+        )
+    )
+)
+
+/**
+ * `LicenseActivity.onStart()` - paints the "Get this app from Play" error /
+ * paywall dialog. Entry-point no-op (keeping the super call) so the activity
+ * finishes blank instead of blocking the app.
+ */
+object LicenseActivityOnStartFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseActivity;",
+    name = "onStart",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(smali = "Landroid/app/Activity;->onStart()V"),
+        string("activitytype")
+    )
+)
+
+/**
+ * `LicenseClient.processResponse(int, Bundle)` - turns a NOT_LICENSED verdict
+ * into the close-app intent / shutdown. Entry-point no-op so a failed
+ * Playstamp verdict can never terminate the app.
+ */
+object ProcessResponseFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "processResponse",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+    returnType = "V",
+    parameters = listOf("I", "Landroid/os/Bundle;")
+)
+
+/**
+ * `LicenseClient.handleError(...)` - the error path that schedules shutdown
+ * and shows the error dialog. Entry-point no-op.
+ */
+object HandleErrorFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "handleError",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+    returnType = "V",
+    parameters = listOf("Lcom/pairip/licensecheck/LicenseCheckException;")
+)
+
+/**
+ * `LicenseClient.scheduleAppShutdown()` - delayed-exit scheduler used by the
+ * license failure paths. Entry-point no-op.
+ */
+object ScheduleShutdownFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "scheduleAppShutdown",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+    returnType = "V",
+    parameters = listOf()
+)
+
+/**
+ * `KeyImportActivity$2.onActionRequired(PendingIntent)` - launches the Play
+ * intent ("Get this app from Play") when the VM key import needs Playstore
+ * action. Entry-point no-op so the redirect never fires.
+ */
+object KeyImportActionRequiredFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/vmencryption/KeyImportActivity\$2;",
+    name = "onActionRequired",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "V",
+    parameters = listOf("Landroid/app/PendingIntent;")
+)
+
+/**
+ * `KeyImportActivity$2.onSuccess()` - restarts the app after a successful key
+ * import. Entry-point no-op: without a Play-verified key the import can never
+ * succeed, and the restart cycle is what exits the process.
+ */
+object KeyImportSuccessFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/vmencryption/KeyImportActivity\$2;",
+    name = "onSuccess",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "V",
+    parameters = listOf()
+)
+
+/**
+ * `KeyImportActivity$2.onFailure(Exception)` - shows the key-import error
+ * dialog. Entry-point no-op.
+ */
+object KeyImportFailureFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/vmencryption/KeyImportActivity\$2;",
+    name = "onFailure",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Exception;")
+)
+
+/**
+ * `KeyImportActivity.closeApp()` / `exitProcess()` - the exit doors behind the
+ * error dialog. Entry-point no-ops.
+ */
+object KeyImportCloseFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/vmencryption/KeyImportActivity;",
+    name = "closeApp",
+    accessFlags = listOf(AccessFlags.PROTECTED),
+    returnType = "V",
+    parameters = listOf()
+)
+
+object KeyImportExitFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/vmencryption/KeyImportActivity;",
+    name = "exitProcess",
+    accessFlags = listOf(AccessFlags.PROTECTED),
+    returnType = "V",
+    parameters = listOf()
+)
+
+/**
+ * `KeyImportAppComponentFactory.isEncryptionKeyPresent()` - the factory gates
+ * every component (activity/application/provider/...) on the VM encryption key
+ * being present; when absent it routes to KeyImportActivity first. Forcing
+ * true skips the KeyImport flow entirely.
+ */
+object EncryptionKeyPresentFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/vmencryption/KeyImportAppComponentFactory;",
+    name = "isEncryptionKeyPresent",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.DECLARED_SYNCHRONIZED),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(smali = "Lcom/pairip/vmencryption/KeyStoreManager;->isEncryptionKeyPresent(I)Z")
+    )
+)
+
+/**
+ * `StartupLauncher.launch()` - called from `CoreComponentFactory.<clinit>`;
+ * runs the encrypted VM startup program. Without a Play-verified key the VM
+ * decrypt throws in static init and the process dies before the UI. Entry-point
+ * no-op (keeping the launchCalled guard semantics irrelevant).
+ */
+object StartupLauncherFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/StartupLauncher;",
+    name = "launch",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.DECLARED_SYNCHRONIZED),
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(smali = "Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;")
+    )
+)
+
+/**
  * Compose Dialog window security flag: `androidx.compose.ui.window.y` applies
  * `Window.setFlags(8192, -8193)` (FLAG_SECURE) when its `secure` boolean is true.
  * The Aadhaar security dialogs go through this path. Rewriting the setFlags call

@@ -50,6 +50,53 @@ val disablePairIpChecksPatch = bytecodePatch(
         SignatureCheckFingerprint.method.addInstructions(0, "return-void")
         LicenseCheckFingerprint.method.addInstructions(0, "return-void")
 
+        // Local installer gate + state probe + paywall activity: the installed
+        // build still reached LicenseActivity ("Get this app from Play") because
+        // performLocalInstallerCheck compares the install source against Play.
+        LocalInstallerCheckFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """
+        )
+        LocalCheckPassedFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """
+        )
+        LicenseActivityOnStartFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-super {p0}, Landroid/app/Activity;->onStart()V
+                return-void
+            """
+        )
+        // Exit doors: even if a NOT_LICENSED verdict arrives, it must never
+        // terminate the app or show the paywall.
+        ProcessResponseFingerprint.method.addInstructions(0, "return-void")
+        HandleErrorFingerprint.method.addInstructions(0, "return-void")
+        ScheduleShutdownFingerprint.method.addInstructions(0, "return-void")
+
+        // Key-import redirect: onActionRequired launches the Play intent that
+        // exits the process ("Get this app from Play"). Swallow all three
+        // callbacks and the close/exit doors so the activity just sits idle.
+        KeyImportActionRequiredFingerprint.method.addInstructions(0, "return-void")
+        KeyImportSuccessFingerprint.method.addInstructions(0, "return-void")
+        KeyImportFailureFingerprint.method.addInstructions(0, "return-void")
+        KeyImportCloseFingerprint.method.addInstructions(0, "return-void")
+        KeyImportExitFingerprint.method.addInstructions(0, "return-void")
+        EncryptionKeyPresentFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """
+        )
+        StartupLauncherFingerprint.method.addInstructions(0, "return-void")
+
         // Belt and braces: also strip the two calls from attachBaseContext itself, so
         // nothing re-triggers them even if the entry-point rewrites are ever undone.
         // The verifyIntegrity call throws on mismatch, so it must go; checkLicense only
