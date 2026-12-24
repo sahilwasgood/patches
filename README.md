@@ -1,6 +1,6 @@
 # Patches
 
-Preset icon packs, headers and button styles for YouTube and YT Music.
+Preset icon packs, headers and button styles for YouTube and YT Music, plus anti-tamper bypasses for TradingView and the Aadhaar app (`in.gov.uidai.pehchaan`).
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=sahilwasgood/patches">
@@ -40,6 +40,14 @@ styles for YouTube Shorts. Stock leaves the app untouched.
 Header packs. Preset header logo (top left) matched to each logo pack, for
 YouTube and YT Music. Turn off Morphe's Change header patch, both replace
 the same files. Stock leaves the header untouched.
+
+Aadhaar. Five anti-tamper bypasses for the Aadhaar app (`in.gov.uidai.pehchaan`
+v1.5.8): PairIP signature/license checks, the Splash security gates, the merged
+security engine, the Xposed-module marker scan, and Compose dialog FLAG_SECURE.
+Patch from Morphe Manager on Android (desktop CLI also works). Pehchaan ships as
+a split bundle — use the full `.apks` from Play; Morphe Manager merges splits.
+
+TradingView. Analytics/ad removal, badge unlock, layout unlock and watchlist sync.
 
 ## Preview files
 
